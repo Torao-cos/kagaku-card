@@ -99,14 +99,17 @@
         user-select:none;-webkit-user-select:none;overflow:hidden;word-break:break-all;overflow-wrap:anywhere}
   #q{background:var(--face-bg)}
   #a{background:var(--ans-bg)}
-  .face .txt{line-height:1.25}
-  .face.formula .txt{font-size:clamp(40px,13vw,80px);font-weight:700;letter-spacing:.01em;font-family:"Helvetica Neue",Arial,"Noto Sans JP",sans-serif}
-  .face.jp .txt{font-size:clamp(28px,8.5vw,52px);font-weight:700}
-  /* 用語など長い日本語（plain カードだけ。文字数で段階的に小さく） */
+  /* 文字サイズは JS（fitFace）が「面に収まる最大」を px で入れる。CSS は書体・太さ・行間・寄せだけ */
+  .face .txt{line-height:1.25;font-size:40px}
+  .face.formula .txt{font-weight:700;letter-spacing:.01em;font-family:"Helvetica Neue",Arial,"Noto Sans JP",sans-serif}
+  .face.jp .txt{font-weight:700}
+  /* 元素記号・化学式・イオン式（用語以外）は両面とも1行のまま縮める */
+  .face.oneline{word-break:normal;overflow-wrap:normal}
+  .face.oneline .txt{white-space:nowrap}
+  /* 用語など長い日本語（plain カードだけ。文字数で寄せ・行間を変える。大きさは fitFace） */
   .face.jp.long,.face.jp.xlong{word-break:normal}
-  .face.jp.long .txt{font-size:clamp(22px,6.6vw,34px)}
-  .face.jp.xlong .txt{font-size:clamp(18px,5.4vw,26px);font-weight:600;line-height:1.55;text-align:left}
-  .face .blank{color:var(--blank);margin:0 1px}
+  .face.jp.xlong .txt{font-weight:600;line-height:1.55;text-align:left}
+  .face .blank{color:var(--blank);margin:0 1px;font-size:calc(var(--bk,1) * 1em)}
   .face .note{display:block;margin-top:10px;font-size:14px;font-weight:400;color:var(--muted)}
   /* 「覚えた」ボタン1つ。幅いっぱいにせず右寄せ＝「次へ」の形に見せない（進む操作はタップ/スワイプ） */
   .marks{flex:none;display:flex;justify-content:flex-end;padding:0 10px 10px}
@@ -116,10 +119,6 @@
   @media (orientation: landscape){
     .body{flex-direction:row}
     .marks button{height:48px;font-size:17px}
-    .face.formula .txt{font-size:clamp(36px,9vh,72px)}
-    .face.jp .txt{font-size:clamp(24px,6.5vh,44px)}
-    .face.jp.long .txt{font-size:clamp(20px,5.6vh,30px)}
-    .face.jp.xlong .txt{font-size:clamp(16px,4.8vh,22px)}
   }
   /* ===== カード一覧（別画面） ===== */
   #detail{max-width:560px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-left)) 40px}
@@ -423,20 +422,98 @@
     var qt = E.tokenize(it.face), at = E.tokenize(it.answer);
     $('q').className = faceClass(it.faceIsFormula, it.plain, it.face);
     $('a').className = faceClass(it.answerIsFormula, it.plain, it.answer);
-    $('q-txt').innerHTML = E.renderTokens(qt, qt.length, it.faceIsFormula);
+    var qHtml = E.renderTokens(qt, qt.length, it.faceIsFormula);
+    var noteHtml = it.note ? '<span class="note">' + E.escapeHtml(it.note) + '</span>' : '';
+    // 文字サイズは全表示で決める＝ヒントで1単位ずつ開いても大きさが跳ねない
+    var aFull = E.renderTokens(at, at.length, it.answerIsFormula) + noteHtml;
+    // 伏せ字の倍率を決めるために測るヒント途中の状態: 1行の答え（記号・式・名称）は全状態、用語は全部伏せ字だけ
+    // （用語は和文1字≒伏せ字1個で差が出にくく、全状態を測るとカード切替が重くなるため）
+    var aHints = [];
+    for (var k = 0; k < at.length && (k === 0 || !it.plain); k++) aHints.push(E.renderTokens(at, k, it.answerIsFormula));
     var full = h.revealed >= at.length;
-    $('a-txt').innerHTML = E.renderTokens(at, h.revealed, it.answerIsFormula) +
-      (full && it.note ? '<span class="note">' + E.escapeHtml(it.note) + '</span>' : '');
+    var aNow = E.renderTokens(at, h.revealed, it.answerIsFormula) + (full ? noteHtml : '');
+    fitFace($('q'), $('q-txt'), qHtml, null, qHtml);
+    fitFace($('a'), $('a-txt'), aFull, aHints, aNow);
     $('btn-latest').classList.toggle('hidden', S.pos >= S.hist.length - 1);
     $('pos').textContent = (S.pos < S.hist.length - 1) ? ((S.hist.length - 1 - S.pos) + ' 枚前') : '';
     Array.prototype.forEach.call($('marks').children, function (b) { b.classList.toggle('sel', h.mark === b.getAttribute('data-m')); });
   }
 
+  /* 1行モード＝用語以外（元素記号・化学式・イオン式）。plain は engine の CAT_CONF でカテゴリから決まる（用語だけ true） */
   function faceClass(formula, plain, text) {
-    if (formula) return 'face formula';
+    var one = plain ? '' : ' oneline';
+    if (formula) return 'face formula' + one;
     var n = plain ? text.length : 0;
-    return 'face jp' + (n > 24 ? ' xlong' : n > 10 ? ' long' : '');
+    return 'face jp' + one + (n > 24 ? ' xlong' : n > 10 ? ' long' : '');
   }
+
+  /* ===================== 文字サイズ（面に収まる最大） =====================
+     はみ出さないこと最優先（下限なし）。上限だけ持つ（1〜2文字が巨大にならないように）。値は [縦画面, 横画面] px */
+  var FIT = { FORMULA_MAX: [80, 72], JP_MAX: [52, 44], STEP: 0.5 };
+  function fitCap(face) {
+    var land = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
+    var c = face.classList.contains('formula') ? FIT.FORMULA_MAX : FIT.JP_MAX;
+    return c[land ? 1 : 0];
+  }
+  /* 収まる＝ .txt の箱が面の内側（padding の内側）に入る。
+     scrollHeight は使わない（和文フォールバック書体の字面が行の箱より1〜2px高く、常に「はみ出し」と出るため。
+     その程度は面の padding 12px の中に収まる） */
+  function fitsIn(txt, w, h) {
+    var r = txt.getBoundingClientRect();
+    return r.width <= w + 0.5 && r.height <= h + 0.5 && txt.scrollWidth <= Math.ceil(w) + 1;
+  }
+  /** apply(k) して ok() になる最大の k（1..hi の整数・単調を仮定した二分探索。hi を先に試す）。どれも駄目なら 1 */
+  function largestOk(hi, apply, ok) {
+    apply(hi); if (ok()) return hi;
+    var lo = 1; hi -= 1;
+    while (lo < hi) {
+      var mid = Math.ceil((lo + hi) / 2);
+      apply(mid); if (ok()) lo = mid; else hi = mid - 1;
+    }
+    apply(lo); return lo;
+  }
+  /**
+   * 文字サイズ = 「全表示」(fullHtml) が面に収まる最大（上限 fitCap・STEP刻み・最大9回程度のレイアウト）。
+   * ヒント途中も同じ大きさのまま＝跳ねない。伏せ字「＿」は英字・数字より幅を取るので、
+   * ヒント途中の状態 (hintHtmls) のどれかが収まらないときは伏せ字だけを縮める（--bk = 伏せ字の倍率。全状態で共通の値）。
+   */
+  function fitFace(face, txt, fullHtml, hintHtmls, showHtml) {
+    var cs = getComputedStyle(face);
+    var fr = face.getBoundingClientRect(), px = function (p) { return parseFloat(cs[p]) || 0; };
+    var w = fr.width - px('borderLeftWidth') - px('borderRightWidth') - px('paddingLeft') - px('paddingRight');
+    var h = fr.height - px('borderTopWidth') - px('borderBottomWidth') - px('paddingTop') - px('paddingBottom');
+    var ok = function () { return fitsIn(txt, w, h); };
+    if (w <= 0 || h <= 0) { txt.innerHTML = showHtml; txt._fit = null; return; }   // 非表示中（測れない）
+    var size, bk;   // bk = 伏せ字の倍率 ×20（20 = 等倍）
+    var setBk = function (k) { txt.style.setProperty('--bk', String(k / 20)); };
+    var shrinkBlanks = function () {
+      if (bk <= 1 || ok()) return;
+      bk = largestOk(bk - 1, setBk, ok);   // 0.05〜0.95 倍
+    };
+    // 同じカード・同じ面の大きさなら前回の結果を使う（ヒントのタップごとに測り直さない）
+    var cacheKey = [w, h, face.className, fitCap(face), fullHtml].join('|');
+    if (txt._fit && txt._fit.key === cacheKey) {
+      size = txt._fit.size; bk = txt._fit.bk;
+      txt.style.fontSize = size + 'px'; setBk(bk);
+    } else {
+      setBk(20);
+      txt.innerHTML = fullHtml;
+      size = FIT.STEP * largestOk(Math.floor(fitCap(face) / FIT.STEP), function (k) { txt.style.fontSize = (k * FIT.STEP) + 'px'; }, ok);
+      txt.style.fontSize = size + 'px';
+      bk = 20;
+      (hintHtmls || []).forEach(function (html) { txt.innerHTML = html; shrinkBlanks(); });
+      txt._fit = { key: cacheKey, size: size, bk: bk };
+    }
+    txt.innerHTML = showHtml;
+    // 念のため（測っていない途中状態が広い場合）: まず伏せ字、それでも駄目なら全体を縮める＝はみ出さないのが最優先
+    if (bk > 1) shrinkBlanks();
+    while (size > FIT.STEP && !ok()) { size = Math.max(FIT.STEP, Math.floor(size * 0.95 / FIT.STEP) * FIT.STEP); txt.style.fontSize = size + 'px'; }
+  }
+  var fitTimer = 0;
+  window.addEventListener('resize', function () {   // 回転・ウィンドウサイズ変更 → 測り直し
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () { if (S && !$('card').classList.contains('hidden')) render(); }, 120);
+  });
 
   function hint() {
     var h = current(); if (!h) return;
