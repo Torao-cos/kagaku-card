@@ -1,0 +1,1176 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1f4f8f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="中1力と圧力カード">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>中1理科A テスト対策カード（力と圧力）</title>
+<!--
+  app.html — build.js がプレースホルダを差し替えて dist/index.html を作る（単一ファイル・外部読込ゼロ）。
+  仕様の正本は ../SPEC.md。カード画面に説明文は置かない（使い方はトップだけ）。
+-->
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --fg:#171a1f; --muted:#6b7280; --line:#e2e5ea;
+    --accent:#1f4f8f; --accent-d:#173d70; --tap:#eef2f7;
+    --face-bg:#fff; --ans-bg:#f2f6fb; --blank:#c3cad6;
+    --ok:#1a9c62; --so:#d9a400; --ng:#d94848;
+    --bar:#e2e5ea; --bar-fill:#1a9c62;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111418; --card:#1a1f26; --fg:#e8ebf0; --muted:#9aa3b2; --line:#2a313b;
+      --accent:#5b8fd6; --accent-d:#4a79b8; --tap:#232a33;
+      --face-bg:#1a1f26; --ans-bg:#20272f; --blank:#4a5461;
+      --bar:#2a313b;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:var(--bg); color:var(--fg);
+    font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",sans-serif;
+    font-size:16px; line-height:1.6; -webkit-text-size-adjust:100%;
+    overscroll-behavior:none;
+  }
+  .hidden{display:none !important}
+  button{font-family:inherit;cursor:pointer}
+  sub{font-size:.6em;line-height:0;vertical-align:-0.25em}
+  sup{font-size:.6em;line-height:0;vertical-align:0.6em}
+
+  /* ===== トップ ===== */
+  #top{max-width:560px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) 40px}
+  h1{font-size:21px;margin:6px 0 10px;letter-spacing:.02em}
+  h2{font-size:14px;margin:0 0 8px;color:var(--muted);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .howto{font-size:14px;color:var(--fg);margin:0;padding-left:1.2em}
+  .howto li{margin:2px 0}
+  .muted{color:var(--muted);font-size:13px}
+  .btn{display:block;width:100%;border:none;border-radius:12px;padding:16px;font-size:17px;font-weight:700;background:var(--accent);color:#fff}
+  .btn:active{background:var(--accent-d)}
+  .btn:disabled{opacity:.45}
+  .btn.sub{background:var(--tap);color:var(--fg);font-weight:600;border:1px solid var(--line)}
+  .btn.warn{background:transparent;color:var(--ng);border:1px solid var(--ng);font-weight:600;font-size:15px;padding:12px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{flex:1;border:none;background:var(--card);color:var(--fg);padding:11px 4px;font-size:14px;font-weight:600}
+  .seg button+button{border-left:1px solid var(--line)}
+  .seg button.on{background:var(--accent);color:#fff}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .switch{position:relative;width:52px;height:30px;border-radius:15px;background:var(--line);border:none;flex:none;transition:background .15s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch.on{background:var(--ok)}
+  .switch.on::after{left:25px}
+  .sum{margin-top:8px}
+  .bar{height:12px;border-radius:6px;background:var(--bar);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--bar-fill);width:0;transition:width .25s}
+  .bar.thin{height:7px}
+  .sumline{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:3px}
+  /* 1行目: チェック・名前・数字・一覧・リセット ／ 2行目: 進捗バー（幅いっぱい）。1行に詰めるとバーが潰れるため */
+  .lvl{display:grid;grid-template-columns:auto 1fr auto auto auto;align-items:center;column-gap:8px;row-gap:5px;padding:9px 0;border-top:1px solid var(--line)}
+  .lvl:first-of-type{border-top:none}
+  .lvl input{width:22px;height:22px;accent-color:var(--accent)}
+  .lvl .name{font-weight:600;font-size:15px}
+  .lvl .bars{grid-column:2 / -1;min-width:0}
+  .lvl .bars .bar+.bar{margin-top:3px}
+  .lvl .num{font-size:12px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+  .lvl .rst{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;font-size:12px;padding:5px 7px}
+  .banner{display:flex;gap:8px;align-items:flex-start;background:var(--tap);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px}
+  .banner p{margin:0;flex:1}
+  .banner button{border:none;background:transparent;font-size:20px;line-height:1;color:var(--muted);padding:0 4px}
+  .ver{text-align:center;font-size:11px;color:var(--muted);margin-top:18px}
+
+  /* ===== カード ===== */
+  #card{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);
+        padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .topbar{flex:none;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 8px}
+  .topbar button{border:none;background:transparent;color:var(--accent);font-size:15px;font-weight:600;padding:8px 10px;border-radius:8px}
+  .topbar button:active{background:var(--tap)}
+  .topbar .pos{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .body{flex:1;display:flex;flex-direction:column;min-height:0;padding:0 10px 10px;gap:10px}
+  .face{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;
+        border-radius:16px;border:1px solid var(--line);padding:12px 14px;min-height:0;
+        user-select:none;-webkit-user-select:none;overflow:hidden;word-break:break-all;overflow-wrap:anywhere}
+  #q{background:var(--face-bg)}
+  #a{background:var(--ans-bg)}
+  /* 文字サイズは JS（fitFace）が「面に収まる最大」を px で入れる。CSS は書体・太さ・行間・寄せだけ */
+  .face .txt{line-height:1.25;font-size:40px}
+  .face.formula .txt{font-weight:700;letter-spacing:.01em;font-family:"Helvetica Neue",Arial,"Noto Sans JP",sans-serif}
+  .face.jp .txt{font-weight:700}
+  /* 元素記号・化学式・イオン式（用語以外）は両面とも1行のまま縮める */
+  .face.oneline{word-break:normal;overflow-wrap:normal}
+  .face.oneline .txt{white-space:nowrap}
+  /* 用語など長い日本語（plain カードだけ。文字数で寄せ・行間を変える。大きさは fitFace） */
+  .face.jp.long,.face.jp.xlong{word-break:normal}
+  .face.jp.xlong .txt{font-weight:600;line-height:1.55;text-align:left}
+  .face .blank{color:var(--blank);margin:0 1px;font-size:calc(var(--bk,1) * 1em)}
+  .face .note{display:block;margin-top:10px;font-size:14px;font-weight:400;color:var(--muted)}
+  /* 「覚えた」ボタン1つ。幅いっぱいにせず右寄せ＝「次へ」の形に見せない（進む操作はタップ/スワイプ） */
+  .marks{flex:none;display:flex;justify-content:flex-end;padding:0 10px 10px}
+  .marks button{min-width:46%;height:56px;border-radius:14px;border:2px solid var(--ok);background:var(--card);font-size:19px;font-weight:700;color:var(--ok)}
+  .marks button.sel{background:var(--ok);color:#fff}
+  .marks button:active{transform:scale(.97)}
+  @media (orientation: landscape){
+    .body{flex-direction:row}
+    .marks button{height:48px;font-size:17px}
+  }
+  /* ===== カード一覧（別画面） ===== */
+  #detail{max-width:560px;margin:0 auto;padding:6px max(14px,env(safe-area-inset-left)) 40px}
+  #detail .topbar{padding:0;margin-bottom:6px}
+  .drow{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}
+  .drow:first-child{border-top:none}
+  .drow .sym{flex:none;min-width:5.5em;font-weight:700;font-size:17px;font-family:"Helvetica Neue",Arial,"Noto Sans JP",sans-serif}
+  .drow .nm{flex:1;min-width:0;font-size:15px;overflow-wrap:anywhere}
+  .drow .stt{flex:none;font-size:12px;color:var(--muted);min-width:4.5em;text-align:right}
+  .drow .stt.g{color:var(--ok);font-weight:700}
+  .drow .desc{display:block;font-size:13px;color:var(--muted);line-height:1.45}
+  .drow .rst{flex:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:8px;font-size:12px;padding:5px 8px;visibility:hidden}
+  .drow.has .rst{visibility:visible}
+  .lvl .lst{flex:none;border:1px solid var(--line);background:var(--card);color:var(--accent);border-radius:8px;font-size:12px;padding:5px 7px}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:24px}
+  .overlay .box{max-width:360px;width:100%;text-align:center}
+  .overlay h3{font-size:22px;margin:0 0 8px}
+  .overlay p{color:var(--muted);font-size:14px;margin:0 0 18px}
+</style>
+</head>
+<body>
+
+<!-- ===== トップ ===== -->
+<div id="top">
+  <h1>中1理科A テスト対策カード（力と圧力）</h1>
+
+  <div class="card">
+    <h2>使い方</h2>
+    <ul class="howto" id="howto">
+      <li><b>問題の面</b>をタップ → 答えが1つずつ開く（ヒント）</li>
+      <li><b>答えの面</b>をタップ → 答えが全部出る。<b>もう一度タップ、または左にスワイプ → 次のカード</b></li>
+      <li><b>右にスワイプ</b> → 前のカードに戻る（押し直しできる）</li>
+      <li><b>頻度調整</b>（はじめはON）：「<b>覚えた</b>」を押したカードは出にくくなり、<b>2回続けて押す</b>と出なくなる。押さずに次へ進むと元に戻る。試験前に全部見たいときはOFFに</li>
+    </ul>
+  </div>
+
+  <div id="banner" class="banner hidden">
+    <p>ホーム画面に追加すると、アプリのように開けます（ブラウザのメニューから「ホーム画面に追加」）。</p>
+    <button id="banner-close" aria-label="閉じる">&times;</button>
+  </div>
+
+  <div class="card">
+    <div id="dirs"></div>
+    <div class="row" style="margin-top:14px">
+      <div><h2 style="margin:0">頻度調整</h2><div class="muted" id="freq-desc"></div></div>
+      <button class="switch" id="sw-freq" role="switch" aria-checked="false" aria-label="頻度調整"></button>
+    </div>
+    <div class="sum" id="sum"></div>
+  </div>
+
+  <div class="card">
+    <h2>出題範囲（複数選べる）</h2>
+    <div id="levels"></div>
+  </div>
+
+  <button class="btn" id="btn-start">はじめる</button>
+  <div style="height:22px"></div>
+  <button class="btn warn" id="btn-reset-all">学習記録を全部リセット</button>
+  <div class="ver">v57aae0df67</div>
+</div>
+
+<!-- ===== カード一覧（レベル内の1枚ずつ戻す） ===== -->
+<div id="detail" class="hidden">
+  <div class="topbar">
+    <button id="btn-detail-top">‹ トップ</button>
+    <span class="pos" id="detail-title"></span>
+    <span></span>
+  </div>
+  <div class="card" id="detail-list"></div>
+</div>
+
+<!-- ===== カード ===== -->
+<div id="card" class="hidden">
+  <div class="topbar">
+    <button id="btn-top">‹ トップ</button>
+    <span class="pos" id="pos"></span>
+    <button id="btn-latest" class="hidden">最新へ ⇥</button>
+  </div>
+  <div class="body" id="body">
+    <div class="face" id="q"><div class="txt" id="q-txt"></div></div>
+    <div class="face" id="a"><div class="txt" id="a-txt"></div></div>
+  </div>
+  <div class="marks hidden" id="marks">
+    <button class="o" data-m="o">覚えた</button>
+  </div>
+  <div class="overlay hidden" id="done">
+    <div class="box">
+      <h3>この範囲は全部「覚えた」になりました</h3>
+      <p>範囲を増やす、リセットする、または頻度調整をOFFにすると、また全部のカードが出ます。</p>
+      <button class="btn" id="btn-done-top">トップへ</button>
+    </div>
+  </div>
+</div>
+
+<script>/*
+ * engine.js — 元素記号・化学式カード 純関数エンジン
+ *
+ * Node / ブラウザ両対応（UMD風）:
+ *   Node    : const E = require('./engine.js');
+ *   Browser : window.KagakuEngine
+ *
+ * 方針:
+ *  - すべて純関数。store は呼び出し側が持ち、ここでは引数で受けて必要なら返す（applyMark/undoMark は store.items を書き換える。他は不変）。
+ *  - 乱数は rng（0以上1未満を返す関数）で注入。テストで seed 固定できる。
+ *  - 「日付」は 'YYYY-MM-DD' 文字列で受ける（1日1回のstreak制限に使う）。
+ *  - 仕様の正本は ../SPEC.md。ここに書く定数・ルールはそれに従う。
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) { module.exports = api; }
+  if (typeof window !== 'undefined') { window.KagakuEngine = api; }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  /* ===================== 定数 ===================== */
+  var CONFIG = {
+    W_INIT: 1.0,
+    W_O: 0.5,        // 覚えた(○): 重み × 0.5（出にくくなる）
+    W_MIN: 0.1,
+    // ×（答え面タップ・左スワイプで次へ進む＝覚えていない扱い）は重みを W_INIT に戻すだけで、上げない（owner決定 2026-09-20）
+    // → 状態は実質3つ: 未(1.0) / ○1回(0.5) / ○2回(覚えた=非表示)
+    COOLDOWN_RATIO: 0.3,   // 直近 floor(0.3 × 候補数) 枚は出さない
+    HIDE_STREAK: 2,        // 連続○ 2回で「覚えた」＝出なくなる
+    STREAK_ONCE_PER_DAY: false,  // true にすると連続○カウントは1日1回まで（=最低2日かかる）。owner指示で既定 false（2026-09-20）
+    HISTORY_MAX: 50        // スワイプで戻れる枚数
+  };
+
+  var DIRS = ['sn', 'ns'];   // sn = 記号→名称（既定） / ns = 名称→記号
+  var DIR_LABEL = { sn: '記号 → 名称', ns: '名称 → 記号' };
+  var CATEGORIES = ['元素記号', '化学式', 'イオン', '用語'];
+  var CAT_ORDER = { '用語': -1, '元素記号': 0, '化学式': 1, 'イオン': 2 };
+
+  /* カテゴリ別の設定。dirs = 出題できる方向／plain = 普通の文章（記号の正規化・元素チェック・下付きなし）。
+   * 用語は symbol = 説明文（sn の問題面）・name = 用語 として持つ */
+  var CAT_CONF = {
+    '用語': { plain: true }
+  };
+  function catConf(category) {
+    var c = CAT_CONF[category] || {};
+    return { dirs: c.dirs || DIRS, plain: !!c.plain };
+  }
+  /**
+   * そのカテゴリで実際に使う方向。dirs は全カテゴリ共通の配列（['sn','ns']）か、
+   * カテゴリ別の指定 { '用語': ['sn'], 'イオン': ['ns'] }（無いカテゴリは両方向）。許可外は除き、空ならカテゴリ既定
+   */
+  function effectiveDirs(category, dirs) {
+    var allowed = catConf(category).dirs;
+    var req = Array.isArray(dirs) ? dirs : ((dirs && dirs[category]) || DIRS);
+    var ds = req.filter(function (d) { return allowed.indexOf(d) >= 0; });
+    return ds.length ? ds : allowed.slice();
+  }
+  /** カード集合で使う方向の和集合（要求順） */
+  function dirsForCards(cardsSubset, dirs) {
+    var out = [];
+    cardsSubset.forEach(function (c) { effectiveDirs(c.category, dirs).forEach(function (d) { if (out.indexOf(d) < 0) out.push(d); }); });
+    return out;
+  }
+
+  /* 118元素（検証用。データの誤字を弾く） */
+  var ELEMENTS = ('H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr ' +
+    'Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr Nd Pm Sm Eu Gd Tb Dy Ho Er Tm Yb Lu ' +
+    'Hf Ta W Re Os Ir Pt Au Hg Tl Pb Bi Po At Rn Fr Ra Ac Th Pa U Np Pu Am Cm Bk Cf Es Fm Md No Lr ' +
+    'Rf Db Sg Bh Hs Mt Ds Rg Cn Nh Fl Mc Lv Ts Og').split(' ');
+  var ELEMENT_SET = Object.create(null);
+  ELEMENTS.forEach(function (e) { ELEMENT_SET[e] = true; });
+
+  /* ===================== 文字列正規化 ===================== */
+
+  // Unicode 下付き数字 → 半角。ローマ数字の合成文字 → ASCII。全角括弧 → 半角。
+  var SUBS = { '₀': '0', '₁': '1', '₂': '2', '₃': '3', '₄': '4', '₅': '5', '₆': '6', '₇': '7', '₈': '8', '₉': '9' };
+  var ROMAN = { 'Ⅰ': 'I', 'Ⅱ': 'II', 'Ⅲ': 'III', 'Ⅳ': 'IV', 'Ⅴ': 'V', 'Ⅵ': 'VI', 'Ⅶ': 'VII', 'Ⅷ': 'VIII', 'Ⅸ': 'IX', 'Ⅹ': 'X' };
+  function normalizeSymbol(s) {
+    return String(s || '').trim()
+      .replace(/[₀-₉]/g, function (c) { return SUBS[c]; })
+      .replace(/[Ⅰ-Ⅹ]/g, function (c) { return ROMAN[c]; })
+      .replace(/（/g, '(').replace(/）/g, ')')
+      .replace(/＾/g, '^').replace(/[−－]/g, '-').replace(/＋/g, '+')
+      .replace(/\s+/g, '');
+  }
+  function normalizeName(s) {
+    return String(s || '').trim()
+      .replace(/[Ⅰ-Ⅹ]/g, function (c) { return ROMAN[c]; })
+      .replace(/（/g, '(').replace(/）/g, ')')
+      .replace(/［/g, '[').replace(/］/g, ']')
+      .replace(/[･・]/g, function (c, i, str) {
+        // 括弧内の区切り「Ⅱ･Ⅲ」は半角カンマに寄せる。それ以外の「・」は名称の一部なので残す
+        var open = str.lastIndexOf('(', i), close = str.indexOf(')', i);
+        return (open >= 0 && close > i) ? ',' : c;
+      });
+  }
+
+  /* ===================== ヒント分割（SPEC §4） ===================== */
+
+  /**
+   * tokenize('Ca(OH)2') → ['Ca','(','O','H',')','2']
+   * 単位: 元素記号 [A-Z][a-z]? ／ 連続数字 ／ 連続ローマ数字（[IVX]{2,}）／ それ以外1文字
+   * ローマ数字判定を元素記号より先に見る（'III' の先頭 'I' をヨウ素にしない）。単独の I / V は元素記号。
+   * イオンの電荷: '^' ＋ 数字(任意) ＋ '+'/'-' を1単位 → 'SO4^2-' は ['S','O','4','^2-']（表示時は '^' を消して上付き）
+   */
+  function tokenize(str) {
+    var s = String(str || '');
+    var out = [];
+    var i = 0;
+    while (i < s.length) {
+      var c = s[i];
+      var m;
+      if (c === '^' && (m = /^\^[0-9]*[+-]/.exec(s.slice(i)))) { out.push(m[0]); i += m[0].length; continue; }
+      if ((m = /^[IVX]{2,}/.exec(s.slice(i)))) { out.push(m[0]); i += m[0].length; continue; }
+      if (/[A-Z]/.test(c)) {
+        var t = c;
+        if (i + 1 < s.length && /[a-z]/.test(s[i + 1])) t += s[i + 1];
+        out.push(t); i += t.length; continue;
+      }
+      if ((m = /^[0-9]+/.exec(s.slice(i)))) { out.push(m[0]); i += m[0].length; continue; }
+      // サロゲートペア（絵文字等）を1文字として扱う
+      var cp = s.codePointAt(i);
+      var ch = String.fromCodePoint(cp);
+      out.push(ch); i += ch.length;
+    }
+    return out;
+  }
+
+  function isCharge(t) { return /^\^[0-9]*[+-]$/.test(t); }
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  /**
+   * トークン列 → HTML。
+   *  - revealed: 先頭から何単位を見せるか（= tokens.length で全表示）
+   *  - subscript: true なら数字トークンを <sub> にする（化学式側）
+   *  - 電荷トークン（'^2-' 等）は常に <sup>。'^' は出さず、マイナスは U+2212
+   *  - 未表示の単位は '＿' 1個で長さだけ示す
+   */
+  function renderTokens(tokens, revealed, subscript) {
+    var n = Math.max(0, Math.min(revealed, tokens.length));
+    var html = '';
+    for (var i = 0; i < tokens.length; i++) {
+      var t = tokens[i];
+      if (i < n) {
+        if (isCharge(t)) html += '<sup>' + escapeHtml(t.slice(1).replace('-', '\u2212')) + '</sup>';
+        else if (subscript && /^[0-9]+$/.test(t)) html += '<sub>' + escapeHtml(t) + '</sub>';
+        else html += escapeHtml(t);
+      } else {
+        html += '<span class="blank">＿</span>';
+      }
+    }
+    return html;
+  }
+
+  /* ===================== カード・アイテム ===================== */
+
+  function cardId(card) { return card.category + ':' + card.name + ':' + card.symbol; }
+  function levelKey(card) { return card.category + ':' + card.level; }
+  function itemKey(id, dir) { return id + '|' + dir; }
+
+  /** CSV 由来の生行 → 正規化カード。level は整数化。 */
+  function normalizeCard(row) {
+    var cat = String(row.category || '').trim(), plain = catConf(cat).plain;
+    var c = {
+      category: cat,
+      level: parseInt(row.level, 10),
+      name: plain ? String(row.name || '').trim() : normalizeName(row.name),
+      symbol: plain ? String(row.symbol || '').trim() : normalizeSymbol(row.symbol),
+      note: String(row.note || '').trim()
+    };
+    c.id = cardId(c);
+    return c;
+  }
+
+  /**
+   * 検証。問題があれば {row, msg} の配列で返す（空配列 = OK）。
+   */
+  function validateCards(cards) {
+    var errs = [];
+    var seen = Object.create(null), seenFace = Object.create(null);
+    cards.forEach(function (c, idx) {
+      var where = (idx + 2) + '行目 ' + (c.name || '?') + ' / ' + (c.symbol || '?');
+      if (CATEGORIES.indexOf(c.category) < 0) errs.push({ row: idx, msg: where + ': category は ' + CATEGORIES.join('/') + ' のみ' });
+      if (!(c.level >= 1 && c.level <= 9)) errs.push({ row: idx, msg: where + ': level は 1〜9 の整数' });
+      if (catConf(c.category).plain) {
+        if (!c.symbol) errs.push({ row: idx, msg: where + ': 問題文が空' });
+        if (!c.name) errs.push({ row: idx, msg: where + ': 答えが空' });
+        if (seenFace[c.category + '|' + c.symbol]) errs.push({ row: idx, msg: where + ': 問題文の重複' });
+        seenFace[c.category + '|' + c.symbol] = true;
+        return;
+      }
+      if (!c.name) errs.push({ row: idx, msg: where + ': name が空' });
+      if (!c.symbol) errs.push({ row: idx, msg: where + ': symbol が空' });
+      if (seen[c.id]) errs.push({ row: idx, msg: where + ': 重複行' });
+      seen[c.id] = true;
+      // 化学式の健全性
+      var depth = 0, ok = true;
+      var stoks = tokenize(c.symbol), charges = 0;
+      stoks.forEach(function (t, ti) {
+        if (isCharge(t)) {
+          charges++;
+          if (c.category !== 'イオン') errs.push({ row: idx, msg: where + ': 電荷 "^" は イオン だけで使える' });
+          else if (ti !== stoks.length - 1 || ti === 0) errs.push({ row: idx, msg: where + ': 電荷は式の末尾に1回だけ（例 SO4^2-）' });
+        }
+        else if (t === '(') depth++;
+        else if (t === ')') { depth--; if (depth < 0) ok = false; }
+        else if (/^[A-Z][a-z]?$/.test(t)) { if (!ELEMENT_SET[t]) errs.push({ row: idx, msg: where + ': 未知の元素記号 "' + t + '"' }); }
+        else if (/^[0-9]+$/.test(t)) { /* ok */ }
+        else errs.push({ row: idx, msg: where + ': symbol に使えない文字 "' + t + '"' });
+      });
+      if (depth !== 0 || !ok) errs.push({ row: idx, msg: where + ': 括弧の対応が取れていない' });
+      if (c.category === 'イオン' && charges !== 1) errs.push({ row: idx, msg: where + ': イオンは電荷を末尾に1回だけ書く（例 Ca^2+ / Cl^-）' });
+      if (c.category === '元素記号' && !ELEMENT_SET[c.symbol]) errs.push({ row: idx, msg: where + ': 元素記号として実在しない' });
+      if (tokenize(c.symbol).join('') !== c.symbol) errs.push({ row: idx, msg: where + ': tokenize 往復不一致(symbol)' });
+      if (tokenize(c.name).join('') !== c.name) errs.push({ row: idx, msg: where + ': tokenize 往復不一致(name)' });
+    });
+    return errs;
+  }
+
+  /* ===================== セット（試験範囲など・SPEC §2.5） ===================== */
+
+  function setKey(name) { return 'set:' + name; }
+  function isSetKey(k) { return typeof k === 'string' && k.indexOf('set:') === 0; }
+
+  /**
+   * data/sets.csv の行 [{set, category, level, symbol}] → [{ key, name, cardIds, count }]
+   * 行は「レベル丸ごと（level あり）」か「個別カード（symbol あり）」。同名 set の行は1つに束ねる。
+   * 一致するカードが無い行は validateSets で弾く（ここでは黙って飛ばす）。
+   */
+  function buildSets(cards, rows) {
+    var byName = Object.create(null), order = [];
+    (rows || []).forEach(function (r) {
+      var name = String(r.set || '').trim(); if (!name) return;
+      if (!byName[name]) { byName[name] = { key: setKey(name), name: name, cardIds: [], _seen: Object.create(null) }; order.push(name); }
+      var st = byName[name];
+      matchSetRow(cards, r).forEach(function (c) { if (!st._seen[c.id]) { st._seen[c.id] = true; st.cardIds.push(c.id); } });
+    });
+    return order.map(function (n) { var st = byName[n]; delete st._seen; st.count = st.cardIds.length; return st; });
+  }
+  function matchSetRow(cards, r) {
+    var cat = String(r.category || '').trim();
+    var lv = parseInt(r.level, 10);
+    var sym = normalizeSymbol(r.symbol);
+    return cards.filter(function (c) {
+      if (c.category !== cat) return false;
+      if (!isNaN(lv)) return c.level === lv;
+      if (sym) return c.symbol === sym;
+      return false;
+    });
+  }
+  function validateSets(cards, rows) {
+    var errs = [];
+    (rows || []).forEach(function (r, idx) {
+      var where = 'sets.csv ' + (idx + 2) + '行目 ' + (r.set || '?') + ' / ' + (r.category || '?') + ' / ' + (r.level || '') + (r.symbol || '');
+      if (!String(r.set || '').trim()) { errs.push({ row: idx, msg: where + ': set 名が空' }); return; }
+      var hasLv = !isNaN(parseInt(r.level, 10)), hasSym = !!normalizeSymbol(r.symbol);
+      if (hasLv === hasSym) { errs.push({ row: idx, msg: where + ': level か symbol のどちらか一方だけを書く' }); return; }
+      if (matchSetRow(cards, r).length === 0) errs.push({ row: idx, msg: where + ': 一致するカードが cards.csv に無い' });
+    });
+    return errs;
+  }
+
+  /** 選択範囲のカードだけ。selectedKeys はレベルキー（'化学式:2'）とセットキー（'set:…'）の混在可。重複は1枚に */
+  function selectCards(cards, selectedKeys, sets) {
+    var sel = Object.create(null), ids = Object.create(null);
+    (selectedKeys || []).forEach(function (k) { sel[k] = true; });
+    (sets || []).forEach(function (st) { if (sel[st.key]) st.cardIds.forEach(function (id) { ids[id] = true; }); });
+    return cards.filter(function (c) { return sel[levelKey(c)] || ids[c.id]; });
+  }
+  /** キー1つ（レベル or セット）に属するカード */
+  function cardsForKey(cards, key, sets) {
+    if (isSetKey(key)) {
+      var st = (sets || []).filter(function (x) { return x.key === key; })[0];
+      var ids = Object.create(null); (st ? st.cardIds : []).forEach(function (id) { ids[id] = true; });
+      return cards.filter(function (c) { return ids[c.id]; });
+    }
+    return cards.filter(function (c) { return levelKey(c) === key; });
+  }
+
+  /**
+   * カード × 方向 → アイテム。同一方向・同一問題面は統合（SPEC §5.1）。
+   * 統合時の答え併記: 同カテゴリ内は「・」、カテゴリ間は「／」。カテゴリ順は 元素記号 → 化学式。
+   * 戻り値: [{ key, dir, face, answer, faceIsFormula, answerIsFormula, note, cardIds:[..] }]
+   */
+  function buildItems(selectedCards, dirs) {
+    function catRank(c) { return CAT_ORDER[c] === undefined ? 9 : CAT_ORDER[c]; }
+    var items = [];
+    var useDirs = dirsForCards(selectedCards, dirs);
+    (Array.isArray(dirs) ? dirs : DIRS).concat(DIRS).filter(function (d, i, a) { return a.indexOf(d) === i && useDirs.indexOf(d) >= 0; }).forEach(function (dir) {
+      var byFace = Object.create(null);
+      var order = [];
+      selectedCards.forEach(function (c) {
+        if (effectiveDirs(c.category, dirs).indexOf(dir) < 0) return;
+        var gk = (catConf(c.category).plain ? 'P|' : '') + ((dir === 'sn') ? c.symbol : c.name);
+        if (!byFace[gk]) { byFace[gk] = []; order.push(gk); }
+        byFace[gk].push(c);
+      });
+      order.forEach(function (gk) {
+        var group = byFace[gk], plain = catConf(group[0].category).plain;
+        var face = (dir === 'sn') ? group[0].symbol : group[0].name;
+        // 答え候補をカテゴリ別にまとめる（重複名は1回）
+        var cats = Object.create(null), catOrder = [];
+        var notes = [], seenAns = Object.create(null);
+        var sorted = group.slice().sort(function (a, b) { return catRank(a.category) - catRank(b.category); });
+        sorted.forEach(function (c) {
+          var ans = (dir === 'sn') ? c.name : c.symbol;
+          if (!cats[c.category]) { cats[c.category] = []; catOrder.push(c.category); }
+          if (!seenAns[ans]) { seenAns[ans] = true; cats[c.category].push(ans); }   // 同名はカテゴリを跨いでも1回
+          if (c.note && notes.indexOf(c.note) < 0) notes.push(c.note);
+        });
+        var answer = catOrder.map(function (cat) { return cats[cat].join('・'); })
+          .filter(function (s) { return s.length > 0; }).join('／');
+        items.push({
+          key: 'F|' + dir + '|' + gk,
+          dir: dir,
+          face: face,
+          answer: answer,
+          faceIsFormula: !plain && dir === 'sn',
+          answerIsFormula: !plain && dir === 'ns',
+          plain: plain,
+          note: notes.join(' '),
+          cardIds: group.map(function (c) { return c.id; })
+        });
+      });
+    });
+    return items;
+  }
+
+  /* ===================== 状態 ===================== */
+
+  function emptyStore() {
+    return {
+      version: 1,
+      settings: { dir: 'sn', freq: true, levels: [], bannerDismissed: false },   // 頻度調整は既定 ON（owner指示 2026-09-20）
+      items: {}
+    };
+  }
+
+  function freshState() { return { w: CONFIG.W_INIT, streak: 0, day: '', grad: false, o: 0, x: 0 }; }   // grad = 「覚えた」(非表示)
+
+  function getState(store, id, dir) {
+    return store.items[itemKey(id, dir)] || freshState();
+  }
+
+  /** 統合アイテムの集約状態: w = 最大, grad = 全部「覚えた」 */
+  function itemState(store, item) {
+    var w = 0, grad = true, any = false;
+    item.cardIds.forEach(function (id) {
+      var s = getState(store, id, item.dir);
+      any = true;
+      if (s.w > w) w = s.w;
+      if (!s.grad) grad = false;
+    });
+    return { w: any ? w : CONFIG.W_INIT, grad: any ? grad : false };
+  }
+
+  function clamp(w) { return Math.min(CONFIG.W_INIT, Math.max(CONFIG.W_MIN, w)); }
+
+  /**
+   * ○× を適用（SPEC §5.3）。mark ∈ 'o' | 'x'。today = 'YYYY-MM-DD'（STREAK_ONCE_PER_DAY 用）。
+   * 戻り値: undo 用のスナップショット {key: 直前state} — undoMark に渡す。
+   */
+  function applyMark(store, item, mark, today) {
+    var snap = Object.create(null);
+    item.cardIds.forEach(function (id) {
+      var k = itemKey(id, item.dir);
+      var prev = store.items[k] || freshState();
+      snap[k] = JSON.parse(JSON.stringify(prev));
+      var s = JSON.parse(JSON.stringify(prev));
+      if (mark === 'o') {
+        s.w = clamp(s.w * CONFIG.W_O);
+        if (!CONFIG.STREAK_ONCE_PER_DAY || s.day !== today) { s.streak += 1; s.day = today; }
+        if (s.streak >= CONFIG.HIDE_STREAK) s.grad = true;
+        s.o += 1;
+      } else {
+        s.w = CONFIG.W_INIT;      // 基準値に戻す（○の割引を取り消す）。上げはしない
+        s.streak = 0;
+        s.grad = false;
+        s.x += 1;
+      }
+      store.items[k] = s;
+    });
+    return snap;
+  }
+
+  /** applyMark の巻き戻し（押し直し用） */
+  function undoMark(store, snap) {
+    Object.keys(snap).forEach(function (k) { store.items[k] = snap[k]; });
+  }
+
+  /* ===================== 抽選（SPEC §5.4） ===================== */
+
+  function defaultRng() { return Math.random(); }
+
+  /** mulberry32（テスト用の再現可能な乱数） */
+  function makeRng(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /** クールダウン枚数: floor(0.3N)。N≥2 なら最低1（同じカードの連続を防ぐ）、上限 N-1 */
+  function cooldownFor(n) {
+    if (n <= 1) return 0;
+    return Math.min(n - 1, Math.max(1, Math.floor(CONFIG.COOLDOWN_RATIO * n)));
+  }
+
+  /**
+   * 次のアイテムを選ぶ。
+   *  items: buildItems の結果／store: 状態／recentKeys: 直近に出した item.key の配列（新しいものが末尾）
+   *  freq: 頻度調整 ON(true)/OFF(false)／rng
+   * 戻り値: item ／ null（頻度調整ONで候補ゼロ = 全部「覚えた」）
+   */
+  function pickNext(items, store, recentKeys, freq, rng) {
+    rng = rng || defaultRng;
+    var eligible = freq ? items.filter(function (it) { return !itemState(store, it).grad; }) : items.slice();
+    if (eligible.length === 0) return null;
+    var cd = cooldownFor(eligible.length);
+    var recent = Object.create(null);
+    (recentKeys || []).slice(-cd).forEach(function (k) { if (cd > 0) recent[k] = true; });
+    var pool = eligible.filter(function (it) { return !recent[it.key]; });
+    if (pool.length === 0) pool = eligible;
+    if (!freq) return pool[Math.floor(rng() * pool.length)];
+    var weights = pool.map(function (it) { return itemState(store, it).w; });
+    var total = weights.reduce(function (s, x) { return s + x; }, 0);
+    var r = rng() * total;
+    for (var i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+
+  /* ===================== 進捗（SPEC §6） ===================== */
+
+  /**
+   * レベル×方向ごとの { total, grad }。
+   * 戻り値: { '元素記号:1': { sn:{total,grad}, ns:{total,grad} }, ... }（cards 全体に対して）
+   */
+  function progress(cards, store) {
+    var out = Object.create(null);
+    cards.forEach(function (c) {
+      var lk = levelKey(c);
+      var ds = catConf(c.category).dirs;
+      if (!out[lk]) { out[lk] = {}; ds.forEach(function (d) { out[lk][d] = { total: 0, grad: 0 }; }); }
+      ds.forEach(function (d) {
+        out[lk][d].total += 1;
+        if (getState(store, c.id, d).grad) out[lk][d].grad += 1;
+      });
+    });
+    return out;
+  }
+
+  /** カード集合×方向の { total, grad }（その方向を出さないカテゴリのカードは数えない） */
+  function progressOf(cardsSubset, store, dir) {
+    var total = 0, grad = 0;
+    cardsSubset.forEach(function (c) {
+      if (catConf(c.category).dirs.indexOf(dir) < 0) return;
+      total += 1; if (getState(store, c.id, dir).grad) grad += 1;
+    });
+    return { total: total, grad: grad };
+  }
+  /**
+   * 進捗の列 [{ key, category, dir, total, grad }]。各カードを effectiveDirs の方向ぶん数える。
+   * dirs が配列なら列＝方向（category は null。cardsSubset が空でも dirs の列を 0/0 で返す）、
+   * カテゴリ別指定なら列＝カテゴリ×方向（出てきた順）。
+   */
+  function progressTracks(cardsSubset, store, dirs) {
+    var byCat = !Array.isArray(dirs), byKey = Object.create(null), out = [];
+    function track(cat, d) {
+      var key = (cat ? cat + '|' : '') + d;
+      if (!byKey[key]) { byKey[key] = { key: key, category: cat, dir: d, total: 0, grad: 0 }; out.push(byKey[key]); }
+      return byKey[key];
+    }
+    if (!byCat) dirs.forEach(function (d) { track(null, d); });
+    cardsSubset.forEach(function (c) {
+      effectiveDirs(c.category, dirs).forEach(function (d) {
+        var t = track(byCat ? c.category : null, d);
+        t.total += 1; if (getState(store, c.id, d).grad) t.grad += 1;
+      });
+    });
+    return out;
+  }
+  /** 選択範囲×方向の合計 { total, grad }（レベルとセットで同じカードが重なっても1枚として数える） */
+  function summary(cards, store, selectedKeys, dir, sets) {
+    return progressOf(selectCards(cards, selectedKeys, sets), store, dir);
+  }
+
+  /** カード1枚のリセット（dir 省略で両方向）＝状態を消して「未」に戻す */
+  function resetCard(store, cardIdStr, dir) {
+    (dir ? [dir] : DIRS).forEach(function (d) { delete store.items[itemKey(cardIdStr, d)]; });
+  }
+
+  /**
+   * レベル内のカード一覧（別画面用）。dirs で指定した方向の状態をまとめる。
+   * 戻り値: [{ card, grad(全方向で覚えた), any(何か記録あり), states: {sn:{...}, ns:{...}} }] — 覚えた → 覚えた×1 → 記録あり → 未 の順
+   */
+  function cardList(cards, store, lk, dirs, sets) {
+    var out = cardsForKey(cards, lk, sets).map(function (c) {
+      var states = {}, grad = true, any = false;
+      effectiveDirs(c.category, dirs).forEach(function (d) {
+        var k = itemKey(c.id, d);
+        states[d] = store.items[k] || null;
+        if (states[d]) any = true;
+        if (!states[d] || !states[d].grad) grad = false;
+      });
+      return { card: c, grad: grad, any: any, states: states };
+    });
+    // 並び: 覚えた → 覚えた×1（streak≥1）→ 記録あり（×のみ）→ 未
+    function rank(r) {
+      if (r.grad) return 0;
+      var st = 0; Object.keys(r.states).forEach(function (d) { if (r.states[d] && r.states[d].streak > st) st = r.states[d].streak; });
+      if (st >= 1) return 1;
+      return r.any ? 2 : 3;
+    }
+    out.sort(function (a, b) { return rank(a) - rank(b); });
+    return out;
+  }
+
+  /** レベル or セット × 方向のリセット（dir 省略で両方向） */
+  function resetLevel(store, cards, lk, dir, sets) {
+    cardsForKey(cards, lk, sets).forEach(function (c) {
+      (dir ? [dir] : catConf(c.category).dirs).forEach(function (d) { delete store.items[itemKey(c.id, d)]; });
+    });
+  }
+
+  /** レベル一覧（カテゴリ順・レベル昇順） */
+  function levelList(cards) {
+    var seen = Object.create(null), list = [];
+    cards.forEach(function (c) {
+      var lk = levelKey(c);
+      if (!seen[lk]) { seen[lk] = { key: lk, category: c.category, level: c.level, count: 0 }; list.push(seen[lk]); }
+      seen[lk].count += 1;
+    });
+    list.sort(function (a, b) {
+      var ca = CAT_ORDER[a.category] === undefined ? 9 : CAT_ORDER[a.category];
+      var cb = CAT_ORDER[b.category] === undefined ? 9 : CAT_ORDER[b.category];
+      return ca !== cb ? ca - cb : a.level - b.level;
+    });
+    return list;
+  }
+
+  return {
+    CONFIG: CONFIG, DIRS: DIRS, DIR_LABEL: DIR_LABEL, CATEGORIES: CATEGORIES, ELEMENTS: ELEMENTS,
+    catConf: catConf, effectiveDirs: effectiveDirs, dirsForCards: dirsForCards, progressTracks: progressTracks,
+    normalizeSymbol: normalizeSymbol, normalizeName: normalizeName, normalizeCard: normalizeCard,
+    tokenize: tokenize, isCharge: isCharge, renderTokens: renderTokens, escapeHtml: escapeHtml,
+    cardId: cardId, levelKey: levelKey, itemKey: itemKey,
+    validateCards: validateCards, selectCards: selectCards, cardsForKey: cardsForKey, buildItems: buildItems,
+    setKey: setKey, isSetKey: isSetKey, buildSets: buildSets, validateSets: validateSets,
+    emptyStore: emptyStore, freshState: freshState, getState: getState, itemState: itemState,
+    applyMark: applyMark, undoMark: undoMark,
+    makeRng: makeRng, cooldownFor: cooldownFor, pickNext: pickNext,
+    progress: progress, progressOf: progressOf, summary: summary, resetLevel: resetLevel, resetCard: resetCard, cardList: cardList, levelList: levelList
+  };
+});
+</script>
+<script>
+(function () {
+  'use strict';
+  var E = window.KagakuEngine;
+  var DATA = [{"category":"用語","level":1,"name":"物体の形を変える／物体を支える／物体の運動のようす（速さや向き）を変える","symbol":"理科でいう「力」が物体に対してする3つのはたらき","note":""},{"category":"用語","level":1,"name":"重力","symbol":"地球が、その中心に向かって物体を引く力","note":""},{"category":"用語","level":1,"name":"弾性力","symbol":"変形した物体が、もとの形に戻ろうとして生じる力（ばねやゴムなど）","note":""},{"category":"用語","level":1,"name":"張力","symbol":"糸やひもが物体を引く力","note":""},{"category":"用語","level":1,"name":"垂直抗力","symbol":"面に接している物体が、面から受ける力（必ず面に垂直な向きにはたらく）","note":""},{"category":"用語","level":1,"name":"摩擦力","symbol":"ふれ合っている面と面の間で、物体の運動を妨げる向きにはたらく力","note":""},{"category":"用語","level":1,"name":"電気力（静電気力）","symbol":"電気を帯びた物体どうしの間ではたらく力（同じ種類の電気はしりぞけ合い、異なる種類の電気は引き合う）","note":""},{"category":"用語","level":1,"name":"磁気力","symbol":"磁石の極どうしの間ではたらく力（同じ極はしりぞけ合い、異なる極は引き合う）","note":""},{"category":"用語","level":1,"name":"物体どうしがはなれていてもはたらく","symbol":"重力・電気力・磁気力に共通する、弾性力・摩擦力・垂直抗力・張力とのちがい","note":""},{"category":"用語","level":2,"name":"力の三要素","symbol":"力を矢印で表すのに必要な、作用点・向き・大きさの3つをまとめた呼び方","note":""},{"category":"用語","level":2,"name":"作用点・力の向き・力の大きさ","symbol":"力の三要素の3つ","note":""},{"category":"用語","level":2,"name":"作用点","symbol":"力がはたらいている点","note":""},{"category":"用語","level":2,"name":"作用線","symbol":"作用点を通り、力の向きにのばした直線","note":""},{"category":"用語","level":2,"name":"始点＝作用点、向き＝力の向き、長さ＝力の大きさ","symbol":"力を矢印で表すとき、矢印の始点・向き・長さはそれぞれ何を表すか","note":""},{"category":"用語","level":2,"name":"物体の中心（重心）から、鉛直下向きにかく","symbol":"物体にはたらく重力を矢印1本で表すとき、どこから、どの向きにかくか","note":""},{"category":"用語","level":2,"name":"物体と面がふれ合っている面の中心","symbol":"垂直抗力や摩擦力のように、面全体にはたらく力を矢印で表すとき、作用点をどこにとるか","note":""},{"category":"用語","level":2,"name":"N（ニュートン）","symbol":"力の大きさの単位（記号と読み方）","note":""},{"category":"用語","level":2,"name":"約100g","symbol":"地球上で、1Nはおよそ何gの物体にはたらく重力の大きさか","note":""},{"category":"用語","level":3,"name":"重さ","symbol":"物体にはたらく重力の大きさのこと","note":""},{"category":"用語","level":3,"name":"質量","symbol":"物体そのものの量で、場所によって変わらない量","note":""},{"category":"用語","level":3,"name":"質量は変わらないが、重さは約6分の1になる","symbol":"月面上では、物体の質量と重さはそれぞれ地球上と比べてどうなるか","note":""},{"category":"用語","level":3,"name":"質量はgやkg、重さはN","symbol":"質量と重さを表す単位","note":""},{"category":"用語","level":4,"name":"つり合っている","symbol":"1つの物体にいくつかの力がはたらいているのに、物体が静止したままのとき、それらの力の関係","note":""},{"category":"用語","level":4,"name":"2力が一直線上にある／2力の向きが反対／2力の大きさが等しい","symbol":"1つの物体にはたらく2力がつり合うための3つの条件","note":""},{"category":"用語","level":4,"name":"一直線上で、向きが反対、大きさが等しい（つり合う）","symbol":"1つの物体にはたらく3力がつり合っているとき、どれか2力の合力と、残りの1力の関係","note":""},{"category":"用語","level":4,"name":"0","symbol":"1つの物体にはたらく3つ以上の力がつり合っているとき、それらの力をすべて合成した合力の大きさ","note":""},{"category":"用語","level":5,"name":"合力","symbol":"2つ以上の力と同じはたらきをする1つの力","note":""},{"category":"用語","level":5,"name":"力の合成","symbol":"合力を求めること","note":""},{"category":"用語","level":5,"name":"大きさは2力の和、向きは2力と同じ向き","symbol":"一直線上で同じ向きにはたらく2力の合力の大きさと向き","note":""},{"category":"用語","level":5,"name":"大きさは2力の差、向きは大きい方の力と同じ向き","symbol":"一直線上で反対向きにはたらく2力の合力の大きさと向き","note":""},{"category":"用語","level":5,"name":"2力の矢印を2辺とする平行四辺形をかき、作用点から引いた対角線を合力とする","symbol":"一直線上にない2力の合力を作図で求める方法","note":""},{"category":"用語","level":5,"name":"それぞれの力が横に何マス・縦に何マス進むかを数え、横どうし・縦どうしを足し合わせる（向きが逆なら引く）","symbol":"方眼紙にかいた2力（作用点が同じ）の合力を、マス目を数えて求める方法","note":""},{"category":"用語","level":5,"name":"小さくなる","symbol":"一直線上にない2力の間の角度を大きくしていくと、合力の大きさはどうなるか","note":""},{"category":"用語","level":5,"name":"分力","symbol":"1つの力と同じはたらきをする2つの力","note":""},{"category":"用語","level":5,"name":"力の分解","symbol":"分力を求めること","note":""},{"category":"用語","level":5,"name":"もとの力を対角線とし、分ける2方向にとなり合う2辺をもつ平行四辺形をかく（その2辺が分力）","symbol":"1つの力を、決めた2つの方向に分ける作図のしかた","note":""},{"category":"用語","level":5,"name":"大きくなる","symbol":"物体を2本の糸でつるすとき、2本の糸の間の角度を大きくすると、それぞれの糸が物体を引く力の大きさはどうなるか","note":""},{"category":"用語","level":6,"name":"反作用","symbol":"物体Aが物体Bに力を加えると、BもAに力を加え返す。Aが加えた力を作用としたとき、AがBから受ける力","note":""},{"category":"用語","level":6,"name":"作用・反作用の法則","symbol":"物体どうしが力をおよぼし合うとき、2つの力の大きさが等しく、一直線上で向きが反対になるという法則","note":""},{"category":"用語","level":6,"name":"一直線上で、大きさが等しく、向きが反対","symbol":"作用と反作用の2力の、大きさと向きの関係","note":""},{"category":"用語","level":6,"name":"つり合う2力は1つの物体にはたらき、作用・反作用は2つの物体（たがいの相手）にはたらく","symbol":"つり合う2力と、作用・反作用の2力のちがい（力がはたらく物体）","note":""},{"category":"用語","level":7,"name":"比例する","symbol":"ばねののびと、ばねに加えた力の大きさの関係","note":""},{"category":"用語","level":7,"name":"フックの法則","symbol":"ばねののびは、ばねに加えた力の大きさに比例するという法則","note":""},{"category":"用語","level":7,"name":"のび（＝ばねの長さ－自然の長さ）","symbol":"ばねの「長さ」と「のび」のうち、加えた力の大きさに比例するのはどちらか","note":""},{"category":"用語","level":7,"name":"ばね定数（単位N/m）","symbol":"フックの法則の比例定数で、ばねを1mのばすのに必要な力の大きさを表す値","note":""},{"category":"用語","level":7,"name":"力を加えないとき（0N）、ばねはのびないから","symbol":"加えた力の大きさを横軸、ばねののびを縦軸にしたグラフが原点を通る理由","note":""},{"category":"用語","level":7,"name":"横軸に変化させた量、縦軸に測定した量","symbol":"実験のグラフで、横軸と縦軸にとる量","note":""},{"category":"用語","level":7,"name":"その軸が何を表すか（軸ラベル）と単位","symbol":"グラフの軸に必ず書くもの","note":""},{"category":"用語","level":7,"name":"等間隔にとり、測定値の点がグラフ全体に広がるようにする","symbol":"グラフの目盛りのとり方","note":""},{"category":"用語","level":7,"name":"はっきりわかる大きさで濃くかき、測定していない位置には点をかかない","symbol":"グラフに測定値の点（プロット）をかくときの注意","note":""},{"category":"用語","level":7,"name":"折れ線で結ばず、点のなるべく近くをまんべんなく通る直線またはなめらかな曲線を引く","symbol":"測定値の点をもとにグラフの線を引くときの引き方","note":""},{"category":"用語","level":7,"name":"グラフの下","symbol":"グラフのタイトルを書く位置","note":""},{"category":"用語","level":7,"name":"測定には誤差があるから","symbol":"実験の測定値の点が、1本の線の上にぴったり並ばない理由","note":""},{"category":"用語","level":7,"name":"線を引くときは無視する（その点に合わせて線を曲げない）","symbol":"ほかの点の並びから明らかに大きく外れた点（外れ値）は、グラフの線を引くときにどう扱うか","note":""},{"category":"用語","level":8,"name":"圧力","symbol":"面を垂直に押す、単位面積（1m²）あたりの力の大きさ","note":""},{"category":"用語","level":8,"name":"圧力[Pa]＝面を垂直に押す力[N]÷力がはたらく面積[m²]","symbol":"圧力を求める式","note":""},{"category":"用語","level":8,"name":"Pa（パスカル）、N/m²（ニュートン毎平方メートル）","symbol":"圧力の単位（2通りの記号と読み方）","note":""},{"category":"用語","level":8,"name":"力は物体に加わる力全体の大きさ（単位N）、圧力は面1m²あたりにはたらく力の大きさ（単位Pa）","symbol":"「力」と「圧力」のちがい（単位とあわせて）","note":""},{"category":"用語","level":8,"name":"面積が小さいほど圧力は大きい（面積に反比例）","symbol":"同じ大きさの力で押すとき、力がはたらく面積と圧力の関係","note":""},{"category":"用語","level":8,"name":"0.0001m²（1万分の1m²）","symbol":"1cm²は何m²か（1cm＝0.01m）","note":""},{"category":"用語","level":8,"name":"大気圧（気圧）","symbol":"空気の重さによって生じる圧力","note":""},{"category":"用語","level":8,"name":"約1013hPa（約10万Pa）","symbol":"海面と同じ高さでの大気圧の大きさ（およそ）","note":""},{"category":"用語","level":8,"name":"小さくなる。その場所より上にある空気の重さが小さくなるから","symbol":"標高が高い場所ほど大気圧はどうなるか、またその理由","note":""},{"category":"用語","level":8,"name":"水圧","symbol":"水の重さによって、水中にある物体にはたらく圧力","note":""},{"category":"用語","level":8,"name":"あらゆる向きから、物体の面に垂直にはたらく","symbol":"大気圧や水圧がはたらく向き","note":""},{"category":"用語","level":8,"name":"水面からの深さ（深いほど大きく、同じ深さでは等しい）","symbol":"水圧の大きさを決めるもの","note":""},{"category":"用語","level":8,"name":"その面より上にある水の重さが大きくなるから","symbol":"深いところほど水圧が大きくなる理由","note":""},{"category":"用語","level":9,"name":"浮力","symbol":"水などの液体や空気の中にある物体が、まわりから受ける上向きの力","note":""},{"category":"用語","level":9,"name":"物体の下面にはたらく水圧が、上面にはたらく水圧より大きいから","symbol":"水中の物体に浮力が生じる理由","note":""},{"category":"用語","level":9,"name":"浮力[N]＝空気中でのばねばかりの値[N]－水中でのばねばかりの値[N]","symbol":"ばねばかりを使って浮力の大きさを求める式","note":""},{"category":"用語","level":9,"name":"アルキメデスの原理","symbol":"物体にはたらく浮力の大きさは、物体が押しのけた液体（や気体）の重さに等しい、という原理","note":""},{"category":"用語","level":9,"name":"物体が押しのけた液体（や気体）の重さ","symbol":"アルキメデスの原理で、物体にはたらく浮力の大きさは何に等しいか","note":""},{"category":"用語","level":9,"name":"物体の、液体の中にある部分の体積（大きいほど浮力は大きい）","symbol":"同じ液体の中で、浮力の大きさを決めるもの","note":""},{"category":"用語","level":9,"name":"変わらない","symbol":"物体全体が水中にあるとき、沈める深さを変えると浮力はどうなるか","note":""},{"category":"用語","level":9,"name":"密度が大きい液体（同じ体積でも重いから）","symbol":"同じ物体を全部沈めるとき、浮力が大きくなるのはどんな液体か","note":""},{"category":"用語","level":9,"name":"はたらく（押しのけた空気の重さに等しい）","symbol":"空気中にある物体にも浮力ははたらくか","note":""},{"category":"用語","level":9,"name":"重力と浮力の大きさ（浮力が大きいと浮き、重力が大きいと沈む）","symbol":"液体の中で手をはなした物体が、浮くか沈むかを決めるもの（力で考える）","note":""},{"category":"用語","level":9,"name":"つり合っている（大きさが等しい）","symbol":"液面に浮いて静止している物体にはたらく、重力と浮力の関係","note":""},{"category":"用語","level":9,"name":"密度","symbol":"物質1cm³あたりの質量","note":""},{"category":"用語","level":9,"name":"密度[g/cm³]＝質量[g]÷体積[cm³]","symbol":"密度を求める式","note":""},{"category":"用語","level":9,"name":"物体の密度が液体の密度より小さければ浮き、大きければ沈む","symbol":"物体が液体に浮くか沈むかを、密度で判断すると","note":""}];
+  var CARDS = DATA.map(E.normalizeCard);
+  var LEVELS = E.levelList(CARDS);
+  var SETS = E.buildSets(CARDS, []);   // 試験範囲などの名前つきカード集合（data/sets.csv）
+  var PAGE = {"storageKey":"kagaku-chu1force-v1","defaultDir":"sn","dirLabels":null,"levelLabels":{"用語:1":"§1 力のはたらきといろいろな力","用語:2":"§2 力の表し方と単位","用語:3":"§3 質量と重さ","用語:4":"§4 力のつり合い","用語:5":"§5 力の合成と分解","用語:6":"§6 作用・反作用","用語:7":"§7 ばねののびとグラフのかきかた","用語:8":"§8 圧力・大気圧・水圧","用語:9":"§9 浮力と密度"},"dirGroups":[{"category":"用語","heading":"用語の向き","labels":{"sn":"説明 → 用語","ns":"用語 → 説明"},"def":"sn"}],"catLabels":null,"howto":["<b>答えの面</b>をタップ → 答えが出る。<b>もう一度タップ、または左にスワイプ → 次のカード</b>","<b>右にスワイプ</b> → 前のカードに戻る（押し直しできる）","<b>頻度調整</b>（はじめはON）：「<b>覚えた</b>」を押したカードは出にくくなり、<b>2回続けて押す</b>と出なくなる。押さずに次へ進むと元に戻る。試験前に全部見たいときはOFFに","<b>問題の面</b>をタップすると答えが少しずつ開く（ヒント）"]};   // ページ別設定（build.js の PAGES）
+  var KEY = PAGE.storageKey;
+  var DIR_LABEL = PAGE.dirLabels || E.DIR_LABEL;
+  var LEVEL_LABEL = PAGE.levelLabels || {};
+  var CAT_LABEL = PAGE.catLabels || {};
+  // 向きの切替。dirGroups なし = 全カテゴリ共通1つ（settings.dir）／あり = カテゴリごと（settings.dirBy[category]）
+  var GROUPS = PAGE.dirGroups || [{ category: null, heading: '方向', labels: DIR_LABEL, def: PAGE.defaultDir }];
+  var DIR_VALUES = ['sn', 'ns', 'mix'];
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ===================== 保存 ===================== */
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (s && s.version === 1 && s.settings && s.items) {
+        if (DIR_VALUES.indexOf(s.settings.dir) < 0) s.settings.dir = PAGE.defaultDir;
+        if (!Array.isArray(s.settings.levels)) s.settings.levels = [];
+        if (s.settings.dirBy && typeof s.settings.dirBy !== 'object') delete s.settings.dirBy;
+        return s;
+      }
+    } catch (e) { /* 壊れていたら初期化 */ }
+    var fresh = E.emptyStore(); fresh.settings.dir = PAGE.defaultDir;
+    return fresh;
+  }
+  var store = load();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* 容量不足等は無視 */ } }
+  function today() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function groupDir(g) {
+    var v = g.category ? (store.settings.dirBy || {})[g.category] : store.settings.dir;
+    return DIR_VALUES.indexOf(v) >= 0 ? v : g.def;
+  }
+  function expandDir(d) { return d === 'mix' ? ['sn', 'ns'] : [d]; }
+  /** engine に渡す方向。共通なら配列、カテゴリ別なら { category: [...] } */
+  function dirs() {
+    if (!PAGE.dirGroups) return expandDir(store.settings.dir);
+    var m = {}; GROUPS.forEach(function (g) { m[g.category] = expandDir(groupDir(g)); }); return m;
+  }
+  function trackLabel(t) {
+    var g = t.category ? GROUPS.filter(function (x) { return x.category === t.category; })[0] : null;
+    return (g ? g.labels : DIR_LABEL)[t.dir];
+  }
+  function tracksOf(cardsSubset) { return E.progressTracks(cardsSubset, store, dirs()); }
+
+  /* ===================== トップ描画 ===================== */
+  function renderTop() {
+    var f = !!store.settings.freq;
+    $('dirs').innerHTML = GROUPS.map(function (g, gi) {
+      var d = groupDir(g);
+      return (gi ? '<div style="height:12px"></div>' : '') + '<div class="row"><h2 style="margin:0">' + E.escapeHtml(g.heading) + '</h2></div>' +
+        '<div class="seg" data-g="' + gi + '">' + DIR_VALUES.map(function (x) {
+          return '<button data-dir="' + x + '"' + (x === d ? ' class="on"' : '') + '>' + E.escapeHtml(x === 'mix' ? 'ミックス' : g.labels[x]) + '</button>';
+        }).join('') + '</div>';
+    }).join('');
+    $('sw-freq').classList.toggle('on', f); $('sw-freq').setAttribute('aria-checked', String(f));
+    $('freq-desc').textContent = f ? 'ON：「覚えた」を押したカードは出にくくなり、2回続けると出なくなる' : 'OFF：全部のカードが均等に出る（記録しない）';
+
+    // 全体概要
+    var sumHtml = '';
+    var sumTracks = tracksOf(E.selectCards(CARDS, store.settings.levels, SETS));
+    if (!sumTracks.length) sumTracks = [{ total: 0, grad: 0 }];
+    sumTracks.forEach(function (s) {
+      var pct = s.total ? Math.round(100 * s.grad / s.total) : 0;
+      sumHtml += '<div class="sumline"><span>' + (sumTracks.length > 1 ? E.escapeHtml(trackLabel(s)) + '　' : '') + '覚えた</span><span>' + s.grad + ' / ' + s.total + '</span></div>' +
+        '<div class="bar"><i style="width:' + pct + '%"></i></div>';
+    });
+    $('sum').innerHTML = sumHtml;
+
+    // 範囲行（セット／レベル共通の描画）
+    function rangeRow(key, label, cardsOfKey) {
+      var checked = store.settings.levels.indexOf(key) >= 0;
+      var bars = '', nums = [];
+      tracksOf(cardsOfKey).forEach(function (q) {
+        var pct = q.total ? Math.round(100 * q.grad / q.total) : 0;
+        bars += '<div class="bar thin"><i style="width:' + pct + '%"></i></div>'; nums.push(q.grad);
+      });
+      return '<label class="lvl"><input type="checkbox" data-lk="' + E.escapeHtml(key) + '"' + (checked ? ' checked' : '') + '>' +
+        '<span class="name">' + label + ' <span class="muted">' + cardsOfKey.length + '枚</span></span>' +
+        '<span class="num">' + nums.join('/') + ' / ' + cardsOfKey.length + '</span>' +
+        '<button type="button" class="lst" data-lst="' + E.escapeHtml(key) + '">一覧</button>' +
+        '<button type="button" class="rst" data-rst="' + E.escapeHtml(key) + '">リセット</button>' +
+        '<span class="bars">' + bars + '</span></label>';
+    }
+    var html = '';
+    if (SETS.length) {
+      html += '<h2 style="margin-top:4px">試験範囲</h2>';
+      SETS.forEach(function (st) { html += rangeRow(st.key, E.escapeHtml(st.name), E.cardsForKey(CARDS, st.key, SETS)); });
+      html += '<div style="height:10px"></div>';
+    }
+    var lastCat = null;
+    LEVELS.forEach(function (l) {
+      if (l.category !== lastCat) { html += (lastCat ? '<div style="height:10px"></div>' : '') + '<h2 style="margin-top:4px">' + E.escapeHtml(CAT_LABEL[l.category] || l.category) + '</h2>'; lastCat = l.category; }
+      html += rangeRow(l.key, LEVEL_LABEL[l.key] ? E.escapeHtml(LEVEL_LABEL[l.key]) : 'Lv' + l.level, E.cardsForKey(CARDS, l.key, SETS));
+    });
+    $('levels').innerHTML = html;
+
+    var any = store.settings.levels.length > 0;
+    $('btn-start').disabled = !any;
+    $('btn-start').textContent = Object.keys(store.items).length ? 'つづける' : 'はじめる';
+    maybeBanner();
+  }
+
+  function maybeBanner() {
+    if (store.settings.bannerDismissed) return;
+    var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+    if (standalone) return;
+    $('banner').classList.remove('hidden');
+  }
+
+  /* ===================== セッション（エンドレス） ===================== */
+  var S = null;   // { items, hist:[{item, revealed, mark, snap, revealedAt}], pos }
+
+  function startSession() {
+    var sel = E.selectCards(CARDS, store.settings.levels, SETS);
+    S = { items: E.buildItems(sel, dirs()), hist: [], pos: -1 };
+    $('top').classList.add('hidden'); $('card').classList.remove('hidden');
+    $('marks').classList.toggle('hidden', !store.settings.freq);
+    $('done').classList.add('hidden');
+    next();
+  }
+  function toTop() { S = null; $('card').classList.add('hidden'); $('detail').classList.add('hidden'); $('top').classList.remove('hidden'); renderTop(); }
+
+  /* ===================== カード一覧（1枚ずつ戻す） ===================== */
+  var detailKey = null;
+  function keyLabel(key) {
+    if (E.isSetKey(key)) return key.slice(4);
+    if (LEVEL_LABEL[key]) return LEVEL_LABEL[key];
+    var parts = key.split(':'); return parts[0] + ' Lv' + parts[1];
+  }
+  function openDetail(lk) {
+    detailKey = lk;
+    $('top').classList.add('hidden'); $('detail').classList.remove('hidden');
+    renderDetail();
+  }
+  function stateLabel(s) {
+    if (!s) return '—';
+    if (s.grad) return '覚えた';
+    if (s.streak >= 1) return '覚えた×1';
+    return '記録あり';
+  }
+  function renderDetail() {
+    $('detail-title').textContent = keyLabel(detailKey) + '（' + tracksOf(E.cardsForKey(CARDS, detailKey, SETS)).map(trackLabel).join(' / ') + '）';
+    var list = E.cardList(CARDS, store, detailKey, dirs(), SETS);
+    var html = '';
+    list.forEach(function (row) {
+      var stt = Object.keys(row.states).map(function (d) { return stateLabel(row.states[d]); }).join(' / ');
+      var plain = E.catConf(row.card.category).plain;
+      html += '<div class="drow' + (row.any ? ' has' : '') + '">' +
+        (plain ? '<span class="nm"><b>' + E.escapeHtml(row.card.name) + '</b><span class="desc">' + E.escapeHtml(row.card.symbol) + '</span></span>' :
+        '<span class="sym">' + E.renderTokens(E.tokenize(row.card.symbol), 99, true) + '</span>' +
+        '<span class="nm">' + E.escapeHtml(row.card.name) + '</span>') +
+        '<span class="stt' + (row.grad ? ' g' : '') + '">' + E.escapeHtml(stt) + '</span>' +
+        '<button type="button" class="rst" data-card="' + E.escapeHtml(row.card.id) + '">戻す</button></div>';
+    });
+    $('detail-list').innerHTML = html || '<div class="muted">カードがありません</div>';
+  }
+  $('detail-list').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-card]'); if (!b) return;
+    var id = b.getAttribute('data-card');
+    E.dirsForCards(CARDS.filter(function (c) { return c.id === id; }), dirs()).forEach(function (d) { E.resetCard(store, id, d); });
+    save(); renderDetail();
+  });
+  $('btn-detail-top').addEventListener('click', toTop);
+
+  function current() { return S && S.pos >= 0 ? S.hist[S.pos] : null; }
+
+  function next() {
+    if (!S) return;
+    if (S.pos < S.hist.length - 1) { S.pos += 1; render(); return; }   // 履歴を前に進む
+    var recent = S.hist.map(function (h) { return h.item.key; });
+    var it = E.pickNext(S.items, store, recent, !!store.settings.freq);
+    if (!it) { $('done').classList.remove('hidden'); return; }
+    S.hist.push({ item: it, revealed: 0, mark: null, snap: null, revealedAt: 0 });
+    if (S.hist.length > E.CONFIG.HISTORY_MAX) S.hist.shift();
+    S.pos = S.hist.length - 1;
+    render();
+  }
+  function prev() {
+    if (!S || S.pos <= 0) return;
+    S.pos -= 1;
+    var h = S.hist[S.pos]; h.revealed = E.tokenize(h.item.answer).length;   // 戻ったカードは答え表示済み
+    render();
+  }
+  function latest() { if (!S) return; S.pos = S.hist.length - 1; render(); }
+  /* 「次へ進む」操作（答え面の再タップ・左スワイプ）。履歴の途中なら前に進むだけ。
+     最新のカードでは、頻度調整ONなら × 扱い（=覚えていない。重みを基準に戻す）で記録して次へ。 */
+  function advance() {
+    var h = current(); if (!h) return;
+    if (S.pos < S.hist.length - 1) { next(); return; }
+    if (store.settings.freq && !h.mark) mark('x'); else next();
+  }
+
+  function render() {
+    var h = current(); if (!h) return;
+    var it = h.item;
+    var qt = E.tokenize(it.face), at = E.tokenize(it.answer);
+    $('q').className = faceClass(it.faceIsFormula, it.plain, it.face);
+    $('a').className = faceClass(it.answerIsFormula, it.plain, it.answer);
+    var qHtml = E.renderTokens(qt, qt.length, it.faceIsFormula);
+    var noteHtml = it.note ? '<span class="note">' + E.escapeHtml(it.note) + '</span>' : '';
+    // 文字サイズは全表示で決める＝ヒントで1単位ずつ開いても大きさが跳ねない
+    var aFull = E.renderTokens(at, at.length, it.answerIsFormula) + noteHtml;
+    // 伏せ字の倍率を決めるために測るヒント途中の状態: 1行の答え（記号・式・名称）は全状態、用語は全部伏せ字だけ
+    // （用語は和文1字≒伏せ字1個で差が出にくく、全状態を測るとカード切替が重くなるため）
+    var aHints = [];
+    for (var k = 0; k < at.length && (k === 0 || !it.plain); k++) aHints.push(E.renderTokens(at, k, it.answerIsFormula));
+    var full = h.revealed >= at.length;
+    var aNow = E.renderTokens(at, h.revealed, it.answerIsFormula) + (full ? noteHtml : '');
+    fitFace($('q'), $('q-txt'), qHtml, null, qHtml);
+    fitFace($('a'), $('a-txt'), aFull, aHints, aNow);
+    $('btn-latest').classList.toggle('hidden', S.pos >= S.hist.length - 1);
+    $('pos').textContent = (S.pos < S.hist.length - 1) ? ((S.hist.length - 1 - S.pos) + ' 枚前') : '';
+    Array.prototype.forEach.call($('marks').children, function (b) { b.classList.toggle('sel', h.mark === b.getAttribute('data-m')); });
+  }
+
+  /* 1行モード＝用語以外（元素記号・化学式・イオン式）。plain は engine の CAT_CONF でカテゴリから決まる（用語だけ true） */
+  function faceClass(formula, plain, text) {
+    var one = plain ? '' : ' oneline';
+    if (formula) return 'face formula' + one;
+    var n = plain ? text.length : 0;
+    return 'face jp' + one + (n > 24 ? ' xlong' : n > 10 ? ' long' : '');
+  }
+
+  /* ===================== 文字サイズ（面に収まる最大） =====================
+     はみ出さないこと最優先（下限なし）。上限だけ持つ（1〜2文字が巨大にならないように）。値は [縦画面, 横画面] px */
+  var FIT = { FORMULA_MAX: [80, 72], JP_MAX: [52, 44], STEP: 0.5 };
+  function fitCap(face) {
+    var land = window.matchMedia && window.matchMedia('(orientation: landscape)').matches;
+    var c = face.classList.contains('formula') ? FIT.FORMULA_MAX : FIT.JP_MAX;
+    return c[land ? 1 : 0];
+  }
+  /* 収まる＝ .txt の箱が面の内側（padding の内側）に入る。
+     scrollHeight は使わない（和文フォールバック書体の字面が行の箱より1〜2px高く、常に「はみ出し」と出るため。
+     その程度は面の padding 12px の中に収まる） */
+  function fitsIn(txt, w, h) {
+    var r = txt.getBoundingClientRect();
+    return r.width <= w + 0.5 && r.height <= h + 0.5 && txt.scrollWidth <= Math.ceil(w) + 1;
+  }
+  /** apply(k) して ok() になる最大の k（1..hi の整数・単調を仮定した二分探索。hi を先に試す）。どれも駄目なら 1 */
+  function largestOk(hi, apply, ok) {
+    apply(hi); if (ok()) return hi;
+    var lo = 1; hi -= 1;
+    while (lo < hi) {
+      var mid = Math.ceil((lo + hi) / 2);
+      apply(mid); if (ok()) lo = mid; else hi = mid - 1;
+    }
+    apply(lo); return lo;
+  }
+  /**
+   * 文字サイズ = 「全表示」(fullHtml) が面に収まる最大（上限 fitCap・STEP刻み・最大9回程度のレイアウト）。
+   * ヒント途中も同じ大きさのまま＝跳ねない。伏せ字「＿」は英字・数字より幅を取るので、
+   * ヒント途中の状態 (hintHtmls) のどれかが収まらないときは伏せ字だけを縮める（--bk = 伏せ字の倍率。全状態で共通の値）。
+   */
+  function fitFace(face, txt, fullHtml, hintHtmls, showHtml) {
+    var cs = getComputedStyle(face);
+    var fr = face.getBoundingClientRect(), px = function (p) { return parseFloat(cs[p]) || 0; };
+    var w = fr.width - px('borderLeftWidth') - px('borderRightWidth') - px('paddingLeft') - px('paddingRight');
+    var h = fr.height - px('borderTopWidth') - px('borderBottomWidth') - px('paddingTop') - px('paddingBottom');
+    var ok = function () { return fitsIn(txt, w, h); };
+    if (w <= 0 || h <= 0) { txt.innerHTML = showHtml; txt._fit = null; return; }   // 非表示中（測れない）
+    var size, bk;   // bk = 伏せ字の倍率 ×20（20 = 等倍）
+    var setBk = function (k) { txt.style.setProperty('--bk', String(k / 20)); };
+    var shrinkBlanks = function () {
+      if (bk <= 1 || ok()) return;
+      bk = largestOk(bk - 1, setBk, ok);   // 0.05〜0.95 倍
+    };
+    // 同じカード・同じ面の大きさなら前回の結果を使う（ヒントのタップごとに測り直さない）
+    var cacheKey = [w, h, face.className, fitCap(face), fullHtml].join('|');
+    if (txt._fit && txt._fit.key === cacheKey) {
+      size = txt._fit.size; bk = txt._fit.bk;
+      txt.style.fontSize = size + 'px'; setBk(bk);
+    } else {
+      setBk(20);
+      txt.innerHTML = fullHtml;
+      size = FIT.STEP * largestOk(Math.floor(fitCap(face) / FIT.STEP), function (k) { txt.style.fontSize = (k * FIT.STEP) + 'px'; }, ok);
+      txt.style.fontSize = size + 'px';
+      bk = 20;
+      (hintHtmls || []).forEach(function (html) { txt.innerHTML = html; shrinkBlanks(); });
+      txt._fit = { key: cacheKey, size: size, bk: bk };
+    }
+    txt.innerHTML = showHtml;
+    // 念のため（測っていない途中状態が広い場合）: まず伏せ字、それでも駄目なら全体を縮める＝はみ出さないのが最優先
+    if (bk > 1) shrinkBlanks();
+    while (size > FIT.STEP && !ok()) { size = Math.max(FIT.STEP, Math.floor(size * 0.95 / FIT.STEP) * FIT.STEP); txt.style.fontSize = size + 'px'; }
+  }
+  var fitTimer = 0;
+  window.addEventListener('resize', function () {   // 回転・ウィンドウサイズ変更 → 測り直し
+    clearTimeout(fitTimer);
+    fitTimer = setTimeout(function () { if (S && !$('card').classList.contains('hidden')) render(); }, 120);
+  });
+
+  function hint() {
+    var h = current(); if (!h) return;
+    var n = E.tokenize(h.item.answer).length;
+    if (h.revealed < n) { h.revealed += 1; if (h.revealed >= n) h.revealedAt = Date.now(); render(); }
+  }
+  function revealAll() {
+    var h = current(); if (!h) return;
+    var n = E.tokenize(h.item.answer).length;
+    if (h.revealed < n) { h.revealed = n; h.revealedAt = Date.now(); render(); return; }
+    // 全表示済みで答え面をもう一度タップ → 次へ（全表示から300msは無効＝連打の誤爆防止）
+    if (Date.now() - h.revealedAt <= 300) return;
+    advance();
+  }
+  function mark(m) {
+    var h = current(); if (!h) return;
+    if (h.mark) E.undoMark(store, h.snap);          // 押し直し = 前の判定を巻き戻す
+    h.snap = E.applyMark(store, h.item, m, today());
+    h.mark = m; save();
+    next();
+  }
+
+  /* ===================== 入力（タップ・スワイプ） ===================== */
+  var sx = 0, sy = 0, st = 0, swiped = false;
+  var body = $('body');
+  body.addEventListener('touchstart', function (e) { var t = e.changedTouches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); swiped = false; }, { passive: true });
+  body.addEventListener('touchend', function (e) {
+    var t = e.changedTouches[0]; var dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 800) {
+      swiped = true;
+      if (dx < 0) advance(); else prev();
+    }
+  }, { passive: true });
+  // マウス（PC確認用）
+  var mdown = null;
+  body.addEventListener('mousedown', function (e) { mdown = { x: e.clientX, y: e.clientY }; swiped = false; });
+  body.addEventListener('mouseup', function (e) {
+    if (!mdown) return; var dx = e.clientX - mdown.x, dy = e.clientY - mdown.y; mdown = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { swiped = true; if (dx < 0) advance(); else prev(); }
+  });
+  $('q').addEventListener('click', function () { if (swiped) { swiped = false; return; } hint(); });
+  $('a').addEventListener('click', function () { if (swiped) { swiped = false; return; } revealAll(); });
+  Array.prototype.forEach.call($('marks').children, function (b) { b.addEventListener('click', function () { mark(b.getAttribute('data-m')); }); });
+  $('btn-top').addEventListener('click', toTop);
+  $('btn-latest').addEventListener('click', latest);
+  $('btn-done-top').addEventListener('click', toTop);
+  document.addEventListener('keydown', function (e) {   // PC確認用
+    if (!S || $('card').classList.contains('hidden')) return;
+    if (e.key === 'ArrowLeft') prev(); else if (e.key === 'ArrowRight') advance();
+    else if (e.key === 'h') hint(); else if (e.key === ' ') { e.preventDefault(); revealAll(); }
+    else if (e.key === '1') mark('o');
+  });
+
+  /* ===================== トップの操作 ===================== */
+  $('dirs').addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-dir]'); if (!b) return;
+    var g = GROUPS[+b.parentNode.getAttribute('data-g')], d = b.getAttribute('data-dir');
+    if (g.category) { store.settings.dirBy = store.settings.dirBy || {}; store.settings.dirBy[g.category] = d; }
+    else store.settings.dir = d;
+    save(); renderTop();
+  });
+  $('sw-freq').addEventListener('click', function () { store.settings.freq = !store.settings.freq; save(); renderTop(); });
+  $('levels').addEventListener('change', function (e) {
+    var cb = e.target; if (!cb || !cb.getAttribute('data-lk')) return;
+    var lk = cb.getAttribute('data-lk'); var i = store.settings.levels.indexOf(lk);
+    if (cb.checked && i < 0) store.settings.levels.push(lk);
+    if (!cb.checked && i >= 0) store.settings.levels.splice(i, 1);
+    save(); renderTop();
+  });
+  $('levels').addEventListener('click', function (e) {
+    var lb = e.target.closest('button[data-lst]');
+    if (lb) { e.preventDefault(); openDetail(lb.getAttribute('data-lst')); return; }
+    var b = e.target.closest('button[data-rst]'); if (!b) return;
+    e.preventDefault();
+    var lk = b.getAttribute('data-rst');
+    var tr = tracksOf(E.cardsForKey(CARDS, lk, SETS));
+    var label = keyLabel(lk) + (tr.length > 1 ? '' : '（' + trackLabel(tr[0]) + '）');
+    if (!confirm(label + ' の学習記録をリセットします。いいですか？')) return;
+    tr.forEach(function (t) { E.resetLevel(store, CARDS, lk, t.dir, SETS); });
+    save(); renderTop();
+  });
+  $('btn-start').addEventListener('click', startSession);
+  $('btn-reset-all').addEventListener('click', function () {
+    if (!confirm('全部の学習記録を消します。いいですか？')) return;
+    if (!confirm('本当に消しますか？（元に戻せません）')) return;
+    store.items = {}; save(); renderTop();
+  });
+  $('banner-close').addEventListener('click', function () { store.settings.bannerDismissed = true; save(); $('banner').classList.add('hidden'); });
+
+  /* ===================== 起動 ===================== */
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* 圏外や非対応は黙って諦める */ });
+  }
+  if (PAGE.howto) $('howto').innerHTML = PAGE.howto.map(function (h) { return '<li>' + h + '</li>'; }).join('');
+  renderTop();
+  if (store.settings.levels.length) startSession();   // 中断再開前提：前回の続きから
+})();
+</script>
+</body>
+</html>

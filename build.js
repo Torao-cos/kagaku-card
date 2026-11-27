@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * build.js — data/*.csv + src/engine.js + src/app.html → ページごとに docs/（中1 元素記号・化学式）と docs/chu2/（中2 用語＋イオン式）
+ * build.js — data/*.csv + src/engine.js + src/app.html → ページごとに docs/（中1 元素記号・化学式）と docs/chu1/・docs/chu1-force/（中1 用語）と docs/chu2/（中2 用語＋イオン式）
  *            （各フォルダに単一 index.html ＋ sw.js ＋ manifest ＋ アイコン）
  * 外部依存なし。Node 18+。
  *
@@ -29,7 +29,7 @@ const PAGES = [
   {
     id: 'main', csv: CSV_PATH, sets: SETS_PATH, out: DIST,
     title: '元素記号・化学式カード', shortName: '化学カード', storageKey: 'kagaku-card-v1', cachePrefix: 'kagaku-card-',
-    defaultDir: 'sn', dirLabels: null, levelLabels: {}, swSkip: ['chu1/', 'chu2/'], iconAccent: [255, 196, 61]
+    defaultDir: 'sn', dirLabels: null, levelLabels: {}, swSkip: ['chu1/', 'chu1-force/', 'chu2/'], iconAccent: [255, 196, 61]
   },
   {
     // 中1テスト対策: 用語のみ（元素記号・化学式カードとは別ページ）
@@ -46,6 +46,22 @@ const PAGES = [
       '<b>問題の面</b>をタップすると答えが少しずつ開く（ヒント）'
     ],
     levelLabels: {}, swSkip: [], iconAccent: [84, 180, 120]
+  },
+  {
+    // 中1テスト対策（力と圧力・2026-11-27）: 用語のみ。/chu1/（物質の状態変化ほか）とは別ページ・別保存キー
+    id: 'chu1-force', terms: path.join(ROOT, 'data', 'chu1-force-2026.csv'), sets: path.join(ROOT, 'data', 'chu1-force-sets.csv'), out: path.join(DIST, 'chu1-force'),
+    title: '中1理科A テスト対策カード（力と圧力）', shortName: '中1力と圧力カード', storageKey: 'kagaku-chu1force-v1', cachePrefix: 'kagaku-chu1force-',
+    defaultDir: 'sn', dirLabels: null,
+    dirGroups: [
+      { category: '用語', heading: '用語の向き', labels: { sn: '説明 → 用語', ns: '用語 → 説明' }, def: 'sn' }
+    ],
+    howto: [
+      '<b>答えの面</b>をタップ → 答えが出る。<b>もう一度タップ、または左にスワイプ → 次のカード</b>',
+      '<b>右にスワイプ</b> → 前のカードに戻る（押し直しできる）',
+      '<b>頻度調整</b>（はじめはON）：「<b>覚えた</b>」を押したカードは出にくくなり、<b>2回続けて押す</b>と出なくなる。押さずに次へ進むと元に戻る。試験前に全部見たいときはOFFに',
+      '<b>問題の面</b>をタップすると答えが少しずつ開く（ヒント）'
+    ],
+    levelLabels: {}, swSkip: [], iconAccent: [86, 140, 230]
   },
   {
     // 中2テスト対策: 用語（terms CSV・section ごとに1範囲）＋イオン式。向きはカテゴリごとに別設定
