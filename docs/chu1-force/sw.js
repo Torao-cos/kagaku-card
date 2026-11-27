@@ -3,7 +3,7 @@
  * 同一オリジンに複数ページ（/ と /chu2/）が並ぶため、消すのは自分の prefix のキャッシュだけ。
  * SKIP（scope からの相対パス）配下は別ページの SW の担当なので触らない。 */
 var PREFIX = 'kagaku-chu1force-';
-var CACHE = PREFIX + '7642a4d1fd';
+var CACHE = PREFIX + '8fee5fe012';
 var SKIP = [];
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
