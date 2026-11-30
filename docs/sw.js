@@ -3,8 +3,8 @@
  * 同一オリジンに複数ページ（/ と /chu2/）が並ぶため、消すのは自分の prefix のキャッシュだけ。
  * SKIP（scope からの相対パス）配下は別ページの SW の担当なので触らない。 */
 var PREFIX = 'kagaku-card-';
-var CACHE = PREFIX + '9d6efe189c';
-var SKIP = ["chu1/","chu1-force/","chu2/"];
+var CACHE = PREFIX + '1ae1d5769b';
+var SKIP = ["chu1/","chu1-force/","chu2/","chu2-force/"];
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', function (e) {

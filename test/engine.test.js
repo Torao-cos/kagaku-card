@@ -354,7 +354,7 @@ t('validate はイオンの誤りを弾く', () => {
 });
 t('PAGES: 両ページのCSVが読めて検証PASS・保存キーとキャッシュprefixが別', () => {
   const { PAGES, loadPageCards } = require('../build.js');
-  assert.deepStrictEqual(PAGES.map((p) => p.id), ['main', 'chu1', 'chu1-force', 'chu2']);
+  assert.deepStrictEqual(PAGES.map((p) => p.id), ['main', 'chu1', 'chu1-force', 'chu2-force', 'chu2']);
   PAGES.forEach((p) => {
     const cs = loadPageCards(p).cards;
     assert.deepStrictEqual(E.validateCards(cs).concat(E.validateSets(cs, loadSetRows(p.sets))).map((e) => e.msg), [], p.id);
@@ -366,8 +366,9 @@ t('PAGES: 両ページのCSVが読めて検証PASS・保存キーとキャッシ
   assert.strictEqual(byId.chu2.cachePrefix, 'kagaku-chu2-');
   assert.strictEqual(byId.chu1.out, path.join(__dirname, '..', 'docs', 'chu1'));
   assert.strictEqual(byId.chu2.out, path.join(__dirname, '..', 'docs', 'chu2'));
-  assert.deepStrictEqual(PAGES[0].swSkip, ['chu1/', 'chu1-force/', 'chu2/']);
+  assert.deepStrictEqual(PAGES[0].swSkip, ['chu1/', 'chu1-force/', 'chu2/', 'chu2-force/']);
   assert.strictEqual(byId['chu1-force'].storageKey, 'kagaku-chu1force-v1');
+  assert.strictEqual(byId['chu2-force'].storageKey, 'kagaku-chu2force-v1');
   assert.strictEqual(byId['chu1-force'].out, path.join(__dirname, '..', 'docs', 'chu1-force'));
   PAGES.forEach((a, i) => PAGES.forEach((b, j) => {
     if (i === j) return;
