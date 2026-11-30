@@ -1,6 +1,6 @@
 # 元素記号・化学式カード — 仕様書（正本）
 
-最終更新: 2026-11-27（v1.7: 中1理科A テスト対策カード（力と圧力）`/chu1-force/`・§8.6）／ 合意者: owner ／ 状態: 公開中 https://kagaku-card.pages.dev/
+最終更新: 2026-11-30（v1.8: 中2理科A テスト対策カード（力と運動）`/chu2-force/`／v1.7: 中1理科A テスト対策カード（力と圧力）`/chu1-force/`・§8.6）／ 合意者: owner ／ 状態: 公開中 https://kagaku-card.pages.dev/
 
 > 中学生向けの暗記用フラッシュカード。クイズではない。赤シートのように「答えを隠して→タップで開く」だけの学習加速ツール。
 > 評価は授業のテストで行う。アプリは成績を集計しないし、サーバも持たない。
@@ -272,6 +272,7 @@ section,description,term,kubun,source,note
 |---|---|---|---|---|
 | 物質（2026-10-04） | `/chu1/` | `data/chu1-terms-2026.csv` | `kagaku-chu1-v1`／`kagaku-chu1-` | 69枚・4範囲 |
 | 力と圧力（2026-11-27） | `/chu1-force/` | `data/chu1-force-2026.csv` | `kagaku-chu1force-v1`／`kagaku-chu1force-` | 81枚・9範囲 |
+| 中2 力と運動（2026-11-30） | `/chu2-force/` | `data/chu2-force-2026.csv` | `kagaku-chu2force-v1`／`kagaku-chu2force-` | 66枚・9範囲（owner完成版） |
 
 - **URL**: https://torao-cos.github.io/kagaku-card/chu1/ ／ https://torao-cos.github.io/kagaku-card/chu1-force/ （Cloudflare には出さない）。出力 `docs/chu1/`・`docs/chu1-force/`（それぞれ index.html・sw.js・manifest・アイコン・version.txt を独立に持つ）。ルートの SW の `swSkip` に両方を入れる（`chu1/` は `chu1-force/` の前方一致にならないので別に書く）
 - **タイトル**: 中1理科A テスト対策カード（ホーム画面名 中1理科Aカード）／中1理科A テスト対策カード（力と圧力）（ホーム画面名 中1力と圧力カード）
