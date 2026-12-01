@@ -52,12 +52,13 @@ function main() {
   if (!fs.existsSync(path.join(dist, 'index.html'))) { console.error('✗ docs/index.html がない。先に npm run build'); process.exit(1); }
   const version = fs.existsSync(path.join(dist, 'version.txt')) ? fs.readFileSync(path.join(dist, 'version.txt'), 'utf8').trim() : '?';
   const creds = loadCreds();
+  // wrangler.jsonc のある repo root を cwd にすると Pages デプロイが拒否されるので、空の一時ディレクトリを cwd にし、
+  // 配置フォルダは絶対パスで渡す（incident_wrangler_deploy_cwd_leak）。npx の install 確認プロンプトで無限待ちになるので --yes と CI=1。
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'kagaku-deploy-'));
-  fs.cpSync(dist, path.join(tmp, 'dist'), { recursive: true });
-  const env = Object.assign({}, process.env, creds);
+  const env = Object.assign({}, process.env, creds, { CI: '1', WRANGLER_SEND_METRICS: 'false' });
   console.log('→ Cloudflare Pages / ' + PROJECT + ' へデプロイ (version ' + version + ')');
   const r = spawnSync(process.platform === 'win32' ? 'npx.cmd' : 'npx',
-    ['wrangler', 'pages', 'deploy', 'dist', '--project-name', PROJECT, '--branch', 'main', '--commit-dirty=true'],
+    ['--yes', 'wrangler', 'pages', 'deploy', dist, '--project-name', PROJECT, '--branch', 'main', '--commit-dirty=true'],
     { cwd: tmp, env, stdio: 'inherit', shell: process.platform === 'win32' });
   fs.rmSync(tmp, { recursive: true, force: true });
   if (r.status !== 0) { console.error('✗ デプロイ失敗'); process.exit(r.status || 1); }
